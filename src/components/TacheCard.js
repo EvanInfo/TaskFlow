@@ -1,20 +1,29 @@
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { COULEURS } from "../styles/couleurs";
 
-export default function TacheCard({titre, categorie, terminee}){
+export default function TacheCard({titre, categorie, terminee, onPress, onSupprimer}){
 return(
-    <View style={styles.carte}>
+    <Pressable style={styles.carte} onPress={onPress}>
         <View style={styles.ligne}>
         <Text style={styles.titre}>{titre}</Text>
-        <View style={styles.categorie}>
-            <Text style={styles.categorieTexte}>{categorie}</Text>
-        </View>
+        {categorie ? (
+            <View style={styles.categorie}>
+                <Text style={styles.categorieTexte}>{categorie}</Text>
+            </View>
+        ) : null}
         </View>
 
-        <Text style={[styles.statut, { color: terminee ? COULEURS.succes : COULEURS.muted }]}>
-            {terminee ? '✓ Terminée' : '○ À faire'}
-        </Text>
-    </View>
+        <View style={styles.ligne}>
+            <Text style={[styles.statut, { color: terminee ? COULEURS.succes : COULEURS.muted }]}>
+                {terminee ? '✓ Terminée' : '○ À faire'}
+            </Text>
+            {onSupprimer ? (
+                <Pressable onPress={onSupprimer}>
+                    <Text style={styles.supprimer}>Supprimer</Text>
+                </Pressable>
+            ) : null}
+        </View>
+    </Pressable>
 )}
 
 const styles = StyleSheet.create({
@@ -46,5 +55,9 @@ const styles = StyleSheet.create({
     },
     statut : {
         fontSize : 10
+    },
+    supprimer : {
+        fontSize : 10,
+        color : COULEURS.erreur
     }
 })
