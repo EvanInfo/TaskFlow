@@ -3,7 +3,7 @@ import { View, Text, FlatList, ActivityIndicator, Pressable, Alert, StyleSheet }
 import { router, useFocusEffect } from 'expo-router';
 import TacheCard from '../components/TacheCard';
 import { COULEURS } from '../styles/couleurs';
-import { getTaches, supprimerTache } from '../services/api';
+import { getTaches, supprimerTache, messageErreur } from '../services/api';
 import { annulerRappel } from '../services/notifications';
 import { useSecousse } from '../hooks/useSecousse';
 import { useTempsReel } from '../hooks/useTempsReel';
@@ -94,14 +94,28 @@ export default function AccueilScreen(){
         charger();
     };
 
-    const supprimer = async (id) => {
+    const supprimer = async (tache) => {
         try {
-            await supprimerTache(id);
-            annulerRappel(id).catch(() => {});
-            charger();
-        } catch {
-            Alert.alert('Erreur', 'Impossible de supprimer la tâche.');
+            await supprimerTache(tache.id);
+        } catch (e) {
+            Alert.alert('Erreur', messageErreur(e, 'Impossible de supprimer la tâche.'));
+            return;
         }
+        setTaches((prev) => prev.filter((t) => t.id !== tache.id));
+        afficherBandeau(`« ${tache.titre} » supprimée`);
+        annulerRappel(tache.id).catch(() => {});
+    };
+
+    // une suppression ne peut pas être annulée : on demande confirmation avant
+    const confirmerSuppression = (tache) => {
+        Alert.alert(
+            'Supprimer la tâche ?',
+            `« ${tache.titre} » sera définitivement supprimée.`,
+            [
+                { text: 'Annuler', style: 'cancel' },
+                { text: 'Supprimer', style: 'destructive', onPress: () => supprimer(tache) },
+            ]
+        );
     };
 
     return(
@@ -151,30 +165,37 @@ export default function AccueilScreen(){
                             categorie={item.categorie}
                             terminee={Boolean(item.terminee)}
                             onPress={() => router.push(`/tache/${item.id}`)}
-                            onSupprimer={() => supprimer(item.id)}
+                            onSupprimer={() => confirmerSuppression(item)}
                         />
                     )}
+                    ListEmptyComponent={
+                        <View style={styles.centre}>
+                            <Text style={styles.icone}>📝</Text>
+                            <Text style={styles.titreVide}>Aucune tâche pour le moment</Text>
+                            <Text style={styles.message}>Touchez « + Ajouter » pour créer votre première tâche.</Text>
+                        </View>
+                    }
                 />
             )}
         </View>
-
     );
 }
 
 const styles = StyleSheet.create({
   ecran:     { flex: 1, backgroundColor: COULEURS.fond, paddingTop: 50 },
   entete:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
-  titre:     { fontSize: 20, fontWeight: 'bold', color: COULEURS.title },
-  sousTitre: { color: COULEURS.muted },
+  titre:     { fontSize: 20, fontWeight: 'bold', color: COULEURS.titre },
+  sousTitre: { color: COULEURS.discret },
   statut:    { textAlign: 'center', fontSize: 12, paddingVertical: 4 },
   statutOk:  { backgroundColor: '#E3F5E8', color: COULEURS.succes },
-  statutKo:  { backgroundColor: COULEURS.bordure, color: COULEURS.muted },
+  statutKo:  { backgroundColor: COULEURS.bordure, color: COULEURS.discret },
   bandeau:   { backgroundColor: COULEURS.bouton, color: COULEURS.primaire, textAlign: 'center', padding: 8, marginHorizontal: 16, marginTop: 8, borderRadius: 8, overflow: 'hidden' },
-  liste:     { paddingHorizontal: 16, paddingTop: 12, gap: 12, paddingBottom: 20 },
-  centre:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  message:   { color: COULEURS.muted },
+  liste:     { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12, gap: 12, paddingBottom: 20 },
+  centre:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16 },
+  message:   { color: COULEURS.discret, textAlign: 'center' },
   icone:     { fontSize: 36 },
   titreErreur: { fontWeight: 'bold', color: COULEURS.erreur },
+  titreVide: { fontWeight: 'bold', color: COULEURS.titre },
   bouton:    { backgroundColor: COULEURS.bouton, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10 },
   boutonTexte: { color: COULEURS.primaire, fontWeight: 'bold' },
 });

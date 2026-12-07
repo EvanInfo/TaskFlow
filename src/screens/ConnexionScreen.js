@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   ecran:      { flex: 1, backgroundColor: COULEURS.fond },
   contenu:    { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
   titre:      { fontSize: 28, fontWeight: 'bold', color: COULEURS.bouton, textAlign: 'center' },
-  sousTitre:  { color: COULEURS.muted, textAlign: 'center', marginBottom: 12 },
+  sousTitre:  { color: COULEURS.discret, textAlign: 'center', marginBottom: 12 },
   champ:      { backgroundColor: COULEURS.primaire, borderRadius: 10, borderWidth: 1, borderColor: COULEURS.bordure, padding: 12, color: COULEURS.texte },
   erreur:     { color: COULEURS.erreur, textAlign: 'center' },
   bouton:     { backgroundColor: COULEURS.bouton, borderRadius: 10, padding: 14, alignItems: 'center' },

@@ -3,7 +3,7 @@ import { View, Text, Pressable, ActivityIndicator, Alert, Image, ScrollView, Sty
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
 import { COULEURS } from '../styles/couleurs';
-import { getTache, modifierTache, envoyerPhoto, urlPhoto } from '../services/api';
+import { getTache, modifierTache, envoyerPhoto, urlPhoto, messageErreur } from '../services/api';
 import { obtenirLieuActuel } from '../services/lieu';
 import { obtenirPhoto } from '../services/photo';
 import { planifierRappel, annulerRappel } from '../services/notifications';
@@ -14,8 +14,10 @@ export default function DetailScreen(){
     const { id } = useLocalSearchParams();
     const [tache, setTache] = useState(null);
     const [etat, setEtat] = useState('chargement');
+    const [erreur, setErreur] = useState(null);
     const [distance, setDistance] = useState(null);
     const [majLieu, setMajLieu] = useState(false);
+    const [majStatut, setMajStatut] = useState(false);
     const [envoiPhoto, setEnvoiPhoto] = useState(false);
     const [infoPhoto, setInfoPhoto] = useState(null);
 
@@ -23,7 +25,9 @@ export default function DetailScreen(){
         try {
             setTache(await getTache(id));
             setEtat('succes');
-        } catch {
+        } catch (e) {
+            // 404 = la tâche a été supprimée (ou n'est pas à nous) : « Tâche introuvable » renvoyé par l'API
+            setErreur(messageErreur(e, 'Impossible de charger la tâche.'));
             setEtat('erreur');
         }
     }, [id]);
@@ -57,12 +61,15 @@ export default function DetailScreen(){
 
     const basculer = async () => {
         const terminee = !tache.terminee;
+        setMajStatut(true);
         try {
             await modifierTache(tache.id, { terminee });
             setTache({ ...tache, terminee });
-        } catch {
-            Alert.alert('Erreur', 'Impossible de modifier la tâche.');
+        } catch (e) {
+            Alert.alert('Erreur', messageErreur(e, 'Impossible de modifier la tâche.'));
             return;
+        } finally {
+            setMajStatut(false);
         }
         // plus besoin de rappel pour une tâche terminée, et on le remet si elle repasse à faire
         try {
@@ -82,8 +89,8 @@ export default function DetailScreen(){
                     adresse: lieu.adresse ?? '',
                 });
                 setTache(maj);
-            } catch {
-                Alert.alert('Erreur', "Impossible d'enregistrer le lieu.");
+            } catch (e) {
+                Alert.alert('Erreur', messageErreur(e, "Impossible d'enregistrer le lieu."));
             }
         }
         setMajLieu(false);
@@ -106,7 +113,7 @@ export default function DetailScreen(){
             setTache((t) => ({ ...t, photo_url }));
             setInfoPhoto(`photo.jpg · ${photo.width}×${photo.height} · ${Math.round(taille / 1024)} Ko`);
         } catch (e) {
-            Alert.alert('Erreur', e.response?.data?.message || "Impossible d'envoyer la photo.");
+            Alert.alert('Erreur', messageErreur(e, "Impossible d'envoyer la photo."));
         }
         setEnvoiPhoto(false);
     };
@@ -124,7 +131,7 @@ export default function DetailScreen(){
         return (
             <View style={[styles.ecran, styles.centre]}>
                 <Text style={styles.icone}>⚠</Text>
-                <Text style={styles.titreErreur}>Impossible de joindre le serveur</Text>
+                <Text style={styles.titreErreur}>{erreur}</Text>
                 <Pressable style={styles.bouton} onPress={() => { setEtat('chargement'); charger(); }}>
                     <Text style={styles.boutonTexte}>Réessayer</Text>
                 </Pressable>
@@ -143,7 +150,7 @@ export default function DetailScreen(){
                 {tache.date_echeance && (
                     <Text style={styles.texte}>⏰ Échéance : {formaterEcheance(tache.date_echeance)}</Text>
                 )}
-                <Text style={{ color: tache.terminee ? COULEURS.succes : COULEURS.muted }}>
+                <Text style={{ color: tache.terminee ? COULEURS.succes : COULEURS.discret }}>
                     {tache.terminee ? '✓ Terminée' : '○ À faire'}
                 </Text>
             </View>
@@ -188,8 +195,10 @@ export default function DetailScreen(){
                 {!envoiPhoto && infoPhoto && <Text style={styles.succes}>✓ Photo envoyée au serveur</Text>}
             </View>
 
-            <Pressable style={styles.bouton} onPress={basculer}>
-                <Text style={styles.boutonTexte}>{tache.terminee ? 'Remettre à faire' : 'Marquer comme terminée'}</Text>
+            <Pressable style={styles.bouton} onPress={basculer} disabled={majStatut}>
+                {majStatut
+                    ? <ActivityIndicator color={COULEURS.primaire} />
+                    : <Text style={styles.boutonTexte}>{tache.terminee ? 'Remettre à faire' : 'Marquer comme terminée'}</Text>}
             </Pressable>
         </ScrollView>
     );
@@ -198,15 +207,15 @@ export default function DetailScreen(){
 const styles = StyleSheet.create({
   ecran:      { flex: 1, backgroundColor: COULEURS.fond },
   contenu:    { padding: 16, gap: 16 },
-  centre:     { alignItems: 'center', justifyContent: 'center', gap: 8 },
-  message:    { color: COULEURS.muted },
+  centre:     { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16 },
+  message:    { color: COULEURS.discret },
   texte:      { color: COULEURS.texte },
   succes:     { color: COULEURS.succes, fontSize: 12 },
   icone:      { fontSize: 36 },
-  titreErreur:{ fontWeight: 'bold', color: COULEURS.erreur },
+  titreErreur:{ fontWeight: 'bold', color: COULEURS.erreur, textAlign: 'center' },
   carte:      { backgroundColor: COULEURS.primaire, borderRadius: 10, padding: 16, gap: 8 },
-  titre:      { fontSize: 20, fontWeight: 'bold', color: COULEURS.title },
-  sousTitre:  { fontWeight: 'bold', color: COULEURS.title },
+  titre:      { fontSize: 20, fontWeight: 'bold', color: COULEURS.titre },
+  sousTitre:  { fontWeight: 'bold', color: COULEURS.titre },
   photo:      { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: COULEURS.bordure },
   ligne:      { flexDirection: 'row', gap: 8 },
   moitie:     { flex: 1 },

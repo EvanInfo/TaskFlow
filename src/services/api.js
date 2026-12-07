@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { create } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -10,7 +10,7 @@ export const CLE_TOKEN = 'token';
 const ORIGINE = (API_URL || '').replace(/\/api\/?$/, '');
 export const URL_WS = ORIGINE.replace(/^http/, 'ws');
 
-const api = axios.create({
+const api = create({
   baseURL: API_URL,
   timeout: 8000,
 });

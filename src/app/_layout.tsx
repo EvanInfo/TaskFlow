@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { preparerNotifications } from '@/services/notifications';
 import { COULEURS } from '@/styles/couleurs';
@@ -38,9 +40,15 @@ export default function RootLayout() {
     preparerNotifications();
   }, []);
 
+  // ErrorBoundary autour de toute la navigation : une erreur dans un écran affiche
+  // un message avec « Réessayer » au lieu de faire planter l'application
   return (
-    <AuthProvider>
-      <Navigation />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        {/* icônes de la barre d'état foncées, sinon invisibles sur notre fond clair quand le téléphone est en mode sombre */}
+        <StatusBar style="dark" />
+        <Navigation />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

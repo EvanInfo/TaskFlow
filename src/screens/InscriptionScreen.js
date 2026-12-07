@@ -33,7 +33,7 @@ export default function InscriptionScreen(){
     };
 
     // gris tant que rien n'est tapé, rouge si la règle n'est pas respectée, vert sinon
-    const couleurRegle = motDePasse === '' ? COULEURS.muted : motDePasseValide ? COULEURS.succes : COULEURS.erreur;
+    const couleurRegle = motDePasse === '' ? COULEURS.discret : motDePasseValide ? COULEURS.succes : COULEURS.erreur;
     const desactive = nom.trim() === '' || !emailValide || !motDePasseValide || envoi;
 
     return(

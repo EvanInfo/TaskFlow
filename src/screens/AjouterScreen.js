@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { COULEURS } from '../styles/couleurs';
 import { CATEGORIES } from '../constants/categories';
-import { creerTache, envoyerPhoto } from '../services/api';
+import { creerTache, envoyerPhoto, messageErreur } from '../services/api';
 import { obtenirLieuActuel } from '../services/lieu';
 import { obtenirPhoto } from '../services/photo';
 import { demanderPermissionNotifications, planifierRappel } from '../services/notifications';
@@ -88,15 +88,15 @@ export default function AjouterScreen(){
         let tache;
         try {
             tache = await creerTache({
-                titre,
+                titre: titre.trim(),
                 categorie_id: categorieId,
                 latitude: lieu?.latitude,
                 longitude: lieu?.longitude,
                 adresse: lieu?.adresse,
                 date_echeance: echeance?.toISOString(),
             });
-        } catch {
-            Alert.alert('Erreur', "Impossible d'ajouter la tâche.");
+        } catch (e) {
+            Alert.alert('Erreur', messageErreur(e, "Impossible d'ajouter la tâche."));
             setEnvoi(false);
             return;
         }
@@ -193,10 +193,10 @@ export default function AjouterScreen(){
 const styles = StyleSheet.create({
   ecran:      { flex: 1, backgroundColor: COULEURS.fond },
   contenu:    { padding: 16, gap: 8 },
-  label:      { fontWeight: 'bold', color: COULEURS.title, marginTop: 8 },
+  label:      { fontWeight: 'bold', color: COULEURS.titre, marginTop: 8 },
   champ:      { backgroundColor: COULEURS.primaire, borderRadius: 10, borderWidth: 1, borderColor: COULEURS.bordure, padding: 12 },
   texte:      { color: COULEURS.texte },
-  placeholder:{ color: COULEURS.muted },
+  placeholder:{ color: COULEURS.discret },
   categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   puce:       { backgroundColor: COULEURS.primaire, borderRadius: 16, borderWidth: 1, borderColor: COULEURS.bordure, paddingHorizontal: 14, paddingVertical: 6 },
   puceChoisie:{ backgroundColor: COULEURS.accent, borderColor: COULEURS.accent },

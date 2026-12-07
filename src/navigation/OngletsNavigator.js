@@ -9,7 +9,7 @@ function IconeOnglet({ symbole, color }) {
 // Onglets du bas : Tâches et Profil. Utilisé par src/app/(app)/(onglets)/_layout.tsx
 export default function OngletsNavigator() {
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: COULEURS.bouton, tabBarInactiveTintColor: COULEURS.muted }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: COULEURS.bouton, tabBarInactiveTintColor: COULEURS.discret }}>
       <Tabs.Screen
         name="index"
         options={{
