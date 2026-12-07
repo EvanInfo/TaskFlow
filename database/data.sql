@@ -1,8 +1,9 @@
 USE taskflow;
 
+-- Mots de passe hachés avec bcrypt (TP6), jamais en clair. Mot de passe de test des deux comptes : test
 INSERT INTO utilisateurs (id, nom, email, mot_de_passe, date_creation) VALUES
-    (1, 'Evan Zucchiatti', 'evanzucchiatti@gmail.com', 'test', '2026-09-01 08:30:00'),
-    (2, 'Jack Doe',  'jack.doe@gmail.com',  'test', '2026-09-01 08:45:00');
+    (1, 'Evan Zucchiatti', 'evanzucchiatti@gmail.com', '$2b$10$nkxvkZM2JWmGH2vrjSYAc.0OJY9CXE6OZsGNDsnUvnollsQvWT0tG', '2026-09-01 08:30:00'),
+    (2, 'Jack Doe',  'jack.doe@gmail.com',  '$2b$10$K2p70aP9hKM3IhPold/YceCPH9E6TzGa4eAu31tG4GKDANlurvzt.', '2026-09-01 08:45:00');
 
 INSERT INTO categories (id, nom, couleur) VALUES
     (1, 'Design', '#E91E63'),
