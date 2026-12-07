@@ -65,3 +65,11 @@ export async function annulerRappel(tacheId) {
   await Notifications.cancelScheduledNotificationAsync(identifiant);
   await AsyncStorage.removeItem(cleRappel(tacheId));
 }
+
+// À la déconnexion : la personne qui se connecte ensuite sur ce téléphone
+// ne doit pas recevoir les rappels (avec les titres) des tâches de la précédente
+export async function annulerTousLesRappels() {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  const cles = await AsyncStorage.getAllKeys();
+  await AsyncStorage.multiRemove(cles.filter((cle) => cle.startsWith('rappel-')));
+}

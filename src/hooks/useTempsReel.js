@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { URL_WS } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const DELAI_MAX = 30000;
 
 // Se connecte au WebSocket de l'API et appelle onEvenement à chaque message.
 // onConnexion est appelé quand la connexion revient après une coupure. Renvoie true quand la connexion est ouverte.
 export function useTempsReel(onEvenement, onConnexion) {
+  const { token } = useAuth();
   const [connecte, setConnecte] = useState(false);
   const callback = useRef(onEvenement);
   const callbackConnexion = useRef(onConnexion);
@@ -16,7 +18,7 @@ export function useTempsReel(onEvenement, onConnexion) {
   }, [onEvenement, onConnexion]);
 
   useEffect(() => {
-    if (!URL_WS) return;
+    if (!URL_WS || !token) return;
 
     let ws = null;
     let tentative = 0;
@@ -24,7 +26,8 @@ export function useTempsReel(onEvenement, onConnexion) {
     let actif = true;
 
     function connecter() {
-      ws = new WebSocket(URL_WS);
+      // le serveur refuse la connexion sans token valide, et n'envoie que les événements de nos tâches
+      ws = new WebSocket(`${URL_WS}?token=${encodeURIComponent(token)}`);
 
       ws.onopen = () => {
         // pas à la première connexion (la liste vient d'être chargée), seulement après une coupure
@@ -60,7 +63,7 @@ export function useTempsReel(onEvenement, onConnexion) {
       clearTimeout(minuteur);
       ws?.close();
     };
-  }, []);
+  }, [token]);
 
   return connecte;
 }
