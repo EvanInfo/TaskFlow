@@ -1,13 +1,23 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, ActivityIndicator, Pressable, Alert, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import TacheCard from '../components/TacheCard';
 import { COULEURS } from '../styles/couleurs';
 import { getTaches, supprimerTache } from '../services/api';
+import { annulerRappel } from '../services/notifications';
+import { useSecousse } from '../hooks/useSecousse';
+import { useTempsReel } from '../hooks/useTempsReel';
 
 export default function AccueilScreen(){
     const [taches, setTaches] = useState([]);
     const [etat, setEtat] = useState('chargement');
+    const [bandeau, setBandeau] = useState(null);
+    const minuteurBandeau = useRef(null);
+    const tachesRef = useRef(taches);
+
+    useEffect(() => {
+        tachesRef.current = taches;
+    }, [taches]);
 
     const charger = useCallback(async () => {
         try {
@@ -24,6 +34,61 @@ export default function AccueilScreen(){
         }, [charger])
     );
 
+    // petit bandeau en haut de la liste qui disparaît au bout de 2 s
+    const afficherBandeau = useCallback((texte) => {
+        setBandeau(texte);
+        clearTimeout(minuteurBandeau.current);
+        minuteurBandeau.current = setTimeout(() => setBandeau(null), 2000);
+    }, []);
+
+    useEffect(() => () => clearTimeout(minuteurBandeau.current), []);
+
+    // --- Secouer pour rafraîchir ---
+    const rafraichir = useCallback(async () => {
+        await charger();
+        afficherBandeau('↻ Secousse détectée : liste rafraîchie');
+    }, [charger, afficherBandeau]);
+
+    useSecousse(rafraichir);
+
+    // --- Temps réel ---
+    const appliquerEvenement = useCallback((ev) => {
+        if (!ev?.tache) return;
+        const avant = tachesRef.current.find((t) => t.id === ev.tache.id);
+
+        setTaches((prev) => {
+            switch (ev.type) {
+                case 'tache_creee':
+                    // déjà là si c'est ce téléphone qui l'a créée et que la liste a été rechargée
+                    return prev.some((t) => t.id === ev.tache.id) ? prev : [...prev, ev.tache];
+                case 'tache_modifiee':
+                    return prev.map((t) => (t.id === ev.tache.id ? { ...t, ...ev.tache } : t));
+                case 'tache_supprimee':
+                    return prev.filter((t) => t.id !== ev.tache.id);
+                default:
+                    return prev;
+            }
+        });
+
+        if (ev.type === 'tache_creee' && !avant) {
+            afficherBandeau(`« ${ev.tache.titre} » ajoutée`);
+        } else if (ev.type === 'tache_modifiee' && avant) {
+            const changementStatut = Boolean(avant.terminee) !== Boolean(ev.tache.terminee);
+            const action = !changementStatut ? 'mise à jour' : ev.tache.terminee ? 'terminée' : 'remise à faire';
+            afficherBandeau(`« ${ev.tache.titre} » ${action}`);
+        } else if (ev.type === 'tache_supprimee' && avant) {
+            afficherBandeau(`« ${avant.titre} » supprimée`);
+        }
+
+        // la tâche a pu être terminée ou supprimée depuis un autre appareil : on coupe le rappel
+        if (ev.type === 'tache_supprimee' || (ev.type === 'tache_modifiee' && ev.tache.terminee)) {
+            annulerRappel(ev.tache.id).catch(() => {});
+        }
+    }, [afficherBandeau]);
+
+    // charger est rappelé après une reconnexion : des événements ont pu être manqués pendant la coupure
+    const connecte = useTempsReel(appliquerEvenement, charger);
+
     const reessayer = () => {
         setEtat('chargement');
         charger();
@@ -32,6 +97,7 @@ export default function AccueilScreen(){
     const supprimer = async (id) => {
         try {
             await supprimerTache(id);
+            annulerRappel(id).catch(() => {});
             charger();
         } catch {
             Alert.alert('Erreur', 'Impossible de supprimer la tâche.');
@@ -49,6 +115,12 @@ export default function AccueilScreen(){
                     <Text style={styles.boutonTexte}>+ Ajouter</Text>
                 </Pressable>
             </View>
+
+            <Text style={[styles.statut, connecte ? styles.statutOk : styles.statutKo]}>
+                {connecte ? '● Temps réel connecté' : '○ Temps réel déconnecté, reconnexion…'}
+            </Text>
+
+            {bandeau && <Text style={styles.bandeau}>{bandeau}</Text>}
 
             {etat === 'chargement' && (
                 <View style={styles.centre}>
@@ -94,7 +166,11 @@ const styles = StyleSheet.create({
   entete:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
   titre:     { fontSize: 20, fontWeight: 'bold', color: COULEURS.title },
   sousTitre: { color: COULEURS.muted },
-  liste:     { paddingHorizontal: 16, gap: 12, paddingBottom: 20 },
+  statut:    { textAlign: 'center', fontSize: 12, paddingVertical: 4 },
+  statutOk:  { backgroundColor: '#E3F5E8', color: COULEURS.succes },
+  statutKo:  { backgroundColor: COULEURS.bordure, color: COULEURS.muted },
+  bandeau:   { backgroundColor: COULEURS.bouton, color: COULEURS.primaire, textAlign: 'center', padding: 8, marginHorizontal: 16, marginTop: 8, borderRadius: 8, overflow: 'hidden' },
+  liste:     { paddingHorizontal: 16, paddingTop: 12, gap: 12, paddingBottom: 20 },
   centre:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   message:   { color: COULEURS.muted },
   icone:     { fontSize: 36 },

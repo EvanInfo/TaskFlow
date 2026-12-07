@@ -2,7 +2,7 @@
   "expo": {
     "name": "TaskFlowTmp",
     "slug": "TaskFlowTmp",
-     "version": "1.0.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "task",
@@ -31,6 +31,32 @@
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TaskFlow utilise votre position pour associer un lieu à vos tâches et vous les rappeler sur place."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "TaskFlow utilise l'appareil photo pour joindre une photo à une tâche.",
+          "photosPermission": "TaskFlow accède à vos photos pour en joindre une à une tâche."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#4A4A68"
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "TaskFlow utilise l'accéléromètre pour rafraîchir la liste quand vous secouez le téléphone."
         }
       ]
     ],
