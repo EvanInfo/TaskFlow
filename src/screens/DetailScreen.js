@@ -48,9 +48,9 @@ export default function DetailScreen(){
         let annule = false;
 
         (async () => {
-            const { granted } = await Location.getForegroundPermissionsAsync();
-            if (!granted) return;
             try {
+                const { granted } = await Location.getForegroundPermissionsAsync();
+                if (!granted) return;
                 const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
                 if (!annule) setDistance(distanceEnMetres(position.coords, { latitude, longitude }));
             } catch {}

@@ -51,7 +51,8 @@ export function AuthProvider({ children }) {
     }, [ouvrirSession]);
 
     const deconnexion = useCallback(async () => {
-        await SecureStore.deleteItemAsync(CLE_TOKEN);
+        // même si SecureStore échoue, on sort l'utilisateur de l'application
+        await SecureStore.deleteItemAsync(CLE_TOKEN).catch(() => {});
         setToken(null);
         annulerTousLesRappels().catch(() => {});
     }, []);

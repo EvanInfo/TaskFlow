@@ -37,7 +37,8 @@ function Navigation() {
 
 export default function RootLayout() {
   useEffect(() => {
-    preparerNotifications();
+    // sans canal, pas de rappel, mais l'application doit quand même démarrer
+    preparerNotifications().catch(() => {});
   }, []);
 
   // ErrorBoundary autour de toute la navigation : une erreur dans un écran affiche
